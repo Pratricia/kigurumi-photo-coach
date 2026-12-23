@@ -1,0 +1,8 @@
+opencv-python>=4.8
+numpy>=1.24
+pillow>=10.0
+requests>=2.31
+# 可选：
+# mediapipe>=0.10        # --pose 姿态几何
+# torch>=2.2             # --aes LAION 美学分
+# transformers>=4.40     # --aes

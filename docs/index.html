@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>娃照工坊 · 我的头壳参考图</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">◐</div>
+      <div>
+        <h1>娃照工坊</h1>
+        <p class="sub">上传我的头壳 · 选姿势和衣服 · 生成参考图 · 实拍对比</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="steps-mini">
+        <span>① 头壳</span><i>→</i><span>② 姿势/衣服</span><i>→</i><span>③ 参考图</span><i>→</i><span>④ 实拍对比</span>
+      </div>
+      <button class="ghost-btn" id="openSettings" title="配置生成模型与点评模型">
+        <span class="dot" id="modelDot"></span><span id="modelLabel">模型未配置</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="main-col">
+      <!-- ① 我的头壳 -->
+      <div class="card step-card">
+        <div class="step-head">
+          <div class="step-num">1</div>
+          <div>
+            <h2>我的头壳</h2>
+            <p class="step-sub">传一张你的头壳照片（正面或 45°、光线均匀、干净背景最好），它会替换掉原项目里“人像”的位置。</p>
+          </div>
+        </div>
+        <div class="shell-area">
+          <div class="shell-drop" id="shellDrop">
+            <input type="file" id="shellInput" accept="image/*" hidden />
+            <div id="shellEmpty" class="shell-empty">
+              <div class="dz-icon">＋</div>
+              <div><strong>点头壳照片</strong> 或拖到这里 / <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴</div>
+            </div>
+            <div id="shellPreview" class="shell-preview hidden">
+              <img id="shellImg" alt="我的头壳" />
+              <div class="shell-preview-meta">
+                <span class="pill">已选头壳</span>
+                <button class="mini-btn" id="shellChangeBtn">换一张</button>
+              </div>
+            </div>
+          </div>
+          <div class="shell-saved-wrap">
+            <div class="opt-label">我的头壳库（自动保存在本机浏览器）</div>
+            <div class="shell-saved" id="shellSaved"><div class="empty-mini">还没有保存的头壳，传一张就会出现在这里</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ② 选姿势和衣服 -->
+      <div class="card step-card">
+        <div class="step-head">
+          <div class="step-num">2</div>
+          <div>
+            <h2>选姿势和衣服</h2>
+            <p class="step-sub">姿势自带视角（正面 / 斜侧 / 侧面 / 仰视 / 俯视）＝拍摄角度；选好姿势和服装就行，不用写提示词。</p>
+          </div>
+        </div>
+
+        <div class="picker-tabs">
+          <button class="ptab active" data-tab="pose">选姿势 <span class="ptab-badge" id="poseSelBadge">未选</span></button>
+          <button class="ptab" data-tab="costume">选服装 <span class="ptab-badge" id="costumeSelBadge">未选</span></button>
+        </div>
+
+        <!-- 姿势选择 -->
+        <div class="picker-pane" id="panePose">
+          <div class="filter-row">
+            <span class="filter-label">类型</span>
+            <div class="chips" id="poseSystemChips"></div>
+            <label class="check 18-toggle" title="双人缠绵为 18+ 分类，默认隐藏">
+              <input type="checkbox" id="show18" /> 显示双人（18+）
+            </label>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">分类</span>
+            <div class="chips" id="poseCategoryChips"></div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">角度</span>
+            <div class="chips" id="poseAngleChips"></div>
+            <input type="text" id="poseSearch" class="search-input" placeholder="搜姿势名，如：站姿 / 趴卧 / 回头" />
+          </div>
+          <div class="pick-grid" id="poseGrid"></div>
+          <div class="more-row"><button class="ghost-btn small hidden" id="poseMoreBtn">显示更多姿勢</button><span class="pick-count" id="poseCount"></span></div>
+        </div>
+
+        <!-- 服装选择 -->
+        <div class="picker-pane hidden" id="paneCostume">
+          <div class="filter-row">
+            <span class="filter-label">分类</span>
+            <div class="chips" id="costumeCategoryChips"></div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">搜索</span>
+            <input type="text" id="costumeSearch" class="search-input" placeholder="搜服装：黑丝 / 女仆 / JK / 连衣裙 / 睡衣 / 内衣…" />
+          </div>
+          <div class="pick-grid" id="costumeGrid"></div>
+          <div class="more-row"><button class="ghost-btn small hidden" id="costumeMoreBtn">显示更多服装</button><span class="pick-count" id="costumeCount"></span></div>
+        </div>
+
+        <div class="picked-bar" id="pickedBar">
+          <div class="picked-item" id="pickedPose"><span class="picked-k">姿势</span><span class="picked-v">还没选</span></div>
+          <div class="picked-item" id="pickedCostume"><span class="picked-k">服装</span><span class="picked-v">还没选</span></div>
+        </div>
+      </div>
+
+      <!-- ③ 生成参考图 -->
+      <div class="card step-card">
+        <div class="step-head">
+          <div class="step-num">3</div>
+          <div>
+            <h2>生成参考图</h2>
+            <p class="step-sub">「合成参考板」把 头壳 | 服装 | 姿势 拼成一张图（不用模型也能照着摆）；「AI 生成参考图」会把它合成一张“你的头壳穿着这套衣服摆这个姿势”的示意图。</p>
+          </div>
+        </div>
+        <div class="head-ratio-row">
+          <label class="head-ratio-label" for="headScale">头肩比 <span>（头壳宽度 ÷ 肩宽，拖到你觉得顺眼的比例）</span></label>
+          <input type="range" id="headScale" min="0.85" max="2.00" step="0.01" value="2.00" />
+          <span class="head-ratio-val" id="headScaleVal">2.00</span>
+          <span class="head-ratio-hint" id="headScaleHint">头极大（宽度约为肩宽两倍，极夸张大头）</span>
+        </div>
+        <div class="head-ratio-row">
+          <label class="head-ratio-label" for="bodyType">体型</label>
+          <select id="bodyType" class="body-type-select">
+            <option value="mature">成女・成熟（默认 · 肩胯舒展、胸较丰满、腰臀曲线明显）</option>
+            <option value="curvy">丰满曲线（胸大臀宽、明显沙漏感，偏性感）</option>
+            <option value="standard">标准匀称（中等肩宽、胸适中、自然腰臀）</option>
+            <option value="youthful">少女感（偏瘦成年女性 · 窄肩细腰、胸偏小）</option>
+            <option value="petite">娇小纤细（成年小个子 · 骨架小、胸平、腿偏短）</option>
+            <option value="tall">高挑模特（个子高、腿长、骨架纤细）</option>
+          </select>
+          <span class="head-ratio-hint">体型会影响肩宽、胸围、腰胯和腿长；都是成年女性体型。配合上面的头肩比滑块一起用。</span>
+        </div>
+        <div class="action-row">
+          <button class="ghost-btn big" id="composeBtn"><span>合成参考板</span><small>头壳 + 服装 + 姿势 三合一，离线可用</small></button>
+          <button class="accent-btn" id="generateBtn"><span>AI 生成参考图</span><small id="genSub">需要先在右上角配置图像模型</small></button>
+        </div>
+        <div id="refStage" class="ref-stage hidden">
+          <div class="stage-main">
+            <img id="refImg" alt="参考图" />
+          </div>
+          <div class="stage-side">
+            <div class="stage-tag" id="refTag">参考板</div>
+            <div class="stage-info" id="refInfo"></div>
+            <div class="stage-btns">
+              <button class="mini-btn" id="refDownloadBtn">下载这张图</button>
+              <button class="mini-btn" id="refCompareBtn">拿去对比实拍 ↓</button>
+            </div>
+            <details class="prompt-detail">
+              <summary>自动提示词（后台生成，不用你写）</summary>
+              <pre id="refPrompt"></pre>
+            </details>
+            <div class="stage-tip">照着图里的姿势、构图和拍摄角度拍；AI 生成的图只是示意，手指/衣服小细节不用一模一样。</div>
+          </div>
+        </div>
+        <div id="genError" class="coach-error hidden"></div>
+      </div>
+
+      <!-- ④ 实拍对比 -->
+      <div class="card step-card" id="compareCard">
+        <div class="step-head">
+          <div class="step-num">4</div>
+          <div>
+            <h2>实拍对比 & 评分</h2>
+            <p class="step-sub">照着参考图拍完，把实拍传上来，看看和参考图像不像、差在哪、下次怎么改。</p>
+          </div>
+        </div>
+        <div class="real-area">
+          <div class="real-drop" id="realDrop">
+            <input type="file" id="realInput" accept="image/*" hidden />
+            <div id="realEmpty" class="shell-empty">
+              <div class="dz-icon">＋</div>
+              <div><strong>上传实拍照片</strong>（或拖进来 / <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴）</div>
+            </div>
+            <div id="realPreview" class="real-preview hidden">
+              <img id="realImg" alt="实拍" />
+              <button class="mini-btn" id="realChangeBtn">换一张</button>
+            </div>
+          </div>
+          <div class="real-side">
+            <button class="primary-btn" id="compareBtn"><span>对比评分</span><small>姿势 / 构图角度 / 服装 / 画质 + 改进建议</small></button>
+            <div class="stage-tip">最好先用「AI 生成参考图」再对比（实拍 vs 生成图）；没生成时程序会尝试用姿势白模图对比，检测不到人体就只显示画质提示。配置了点评模型的话还会给出像人话的改进建议。</div>
+          </div>
+        </div>
+
+        <div id="compareResult" class="compare-result hidden">
+          <div class="compare-top">
+            <div class="score-big">
+              <div class="score-ring big" id="overallRing"><span id="overallVal">–</span></div>
+              <div>
+                <div class="score-title">综合像度</div>
+                <div class="score-sub" id="overallSub">参考图对比 · 满分 100</div>
+              </div>
+            </div>
+            <div class="sub-scores" id="subScores"></div>
+          </div>
+          <div class="side-by-side">
+            <figure><img id="cmpRef" alt="参考图" /><figcaption>参考图</figcaption></figure>
+            <figure><img id="cmpReal" alt="实拍" /><figcaption>你的实拍</figcaption></figure>
+          </div>
+          <div class="gap-notes" id="gapNotes"></div>
+          <div class="tech-flags" id="techFlags"></div>
+          <div id="vlmBox" class="vlm-box hidden">
+            <div class="section-head">
+              <h3>点评与改进建议</h3>
+              <div class="section-tools"><button class="mini-btn" id="copyVlmBtn">复制建议</button></div>
+            </div>
+            <div class="md" id="vlmAnswer"></div>
+          </div>
+          <div id="vlmError" class="coach-error hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 侧栏 -->
+    <aside class="side-col">
+      <div class="card side-card">
+        <div class="side-head"><h3>更多参考</h3></div>
+        <div class="ref-list" id="refList"></div>
+        <div class="side-foot">点击在新标签页打开；参考图库 18+ 分类仅限成年人，个人学习创作使用。</div>
+      </div>
+      <div class="card side-card">
+        <div class="side-head"><h3>历史记录</h3><button class="mini-btn" id="refreshReports">刷新</button></div>
+        <div class="history-list" id="historyList"><div class="empty-mini">还没有记录</div></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 设置弹窗 -->
+  <div class="modal hidden" id="settingsModal">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-panel">
+      <div class="modal-head"><h3>模型设置</h3><button class="icon-btn" data-close="settingsModal">✕</button></div>
+      <div class="modal-body">
+        <div class="set-section">
+          <h4>① 图像生成模型（生成“我的头壳”参考图用）</h4>
+          <p class="modal-tip">不配置也能用「合成参考板」。正常照/漂亮衣服可以用云端模型；内衣/烧照类云端通常会拒，需要本地 ComfyUI。</p>
+          <label class="field"><span>提供方</span>
+            <select id="setImgProvider">
+              <option value="auto">自动适配（推荐 · Cloudflare 多图 → 本机 ComfyUI → 文生图，逐级回退）</option>
+              <option value="comfyui">本地 ComfyUI（免费不限次 · 内置 Qwen-Image-Edit-2509 三图预设）</option>
+              <option value="cloudflare">Cloudflare FLUX.2 多图参考（头壳+服装+姿势三张图直接发给 AI）</option>
+              <option value="freellmapi">freellmapi · 视觉描述 + 文生图（只做降级备用，质量一般）</option>
+              <option value="openai">OpenAI 兼容 · GPT Image（/images/edits，能带参考图）</option>
+              <option value="gemini">Google Gemini 图像（能带参考图）</option>
+              <option value="none">先不接（只合成参考板）</option>
+            </select>
+          </label>
+          <div class="prov-fields" data-prov="auto cloudflare">
+            <label class="field"><span>Cloudflare 模型</span>
+              <select id="setCfModel">
+                <option value="flux-2-klein-9b">FLUX.2 [klein] 9B（推荐 · 头壳还原好 · 约 1460 神经元/张）</option>
+                <option value="flux-2-klein-4b">FLUX.2 [klein] 4B（便宜快速草稿 · 约 116 神经元/张 · 头壳容易走样）</option>
+                <option value="flux-2-dev">FLUX.2 [dev]（质量最高但极贵 · 约 9560 神经元/张）</option>
+              </select>
+            </label>
+            <label class="field" data-prov="cloudflare"><span>Cloudflare Account ID（留空自动从本机 freellmapi 读取）</span><input id="setCfAccount" placeholder="留空自动读取" /></label>
+            <label class="field" data-prov="cloudflare"><span>Cloudflare API Token（留空自动读取）</span><input id="setCfToken" type="password" placeholder="留空自动读取" autocomplete="off" /></label>
+            <p class="modal-tip"><b>多图参考直出</b>：把【① 你的头壳照片】【② 服装图】【③ 姿势白模】三张图分别发给 FLUX.2，由它照着三张图合成一张照片——姿势、服装、头壳都是看图来的，不是靠文字猜。freellmapi 自己的生图接口只收文字 prompt（图片会被丢掉），所以这里直接调用本机 freellmapi 里同一个 Cloudflare 账号的 FLUX.2 多图接口；留空会自动从本机 Docker 的 freellmapi 配置读取。失败或额度用完时，「自动适配」会先改用正在运行的本机 ComfyUI，再降级为 freellmapi 文生图。Cloudflare Workers AI 免费额度约 10,000 神经元/天（9B 约 6 张，4B 约 80 张）。</p>
+          </div>
+          <div class="prov-fields" data-prov="auto openai gemini freellmapi">
+            <p class="modal-tip">下面是 OpenAI 兼容 / 其它生图接口（freellmapi / 任意 OpenAI 兼容网关 / Gemini）；「自动适配」在 Cloudflare 多图参考和本机 ComfyUI 都不可用时才降级到这里。</p>
+          </div>
+          <label class="field" data-prov="auto openai gemini freellmapi"><span>Base URL</span><input id="setImgBase" placeholder="http://127.0.0.1:3001/v1 或任意 OpenAI 兼容地址" /></label>
+          <label class="field" data-prov="auto openai gemini freellmapi"><span>API Key</span><input id="setImgKey" type="password" placeholder="sk-... / freellmapi-..." autocomplete="off" /></label>
+          <label class="field" data-prov="openai gemini"><span>模型名</span><input id="setImgModel" placeholder="gpt-image-1 / gemini-2.5-flash-image" /></label>
+          <div class="prov-fields" data-prov="auto freellmapi">
+            <label class="field"><span>视觉模型（可留空，自动探测；也可填多个用逗号分隔）</span><input id="setVisionModel" placeholder="留空自动（如 sensenova-6.8-flash-lite）" /></label>
+            <label class="field"><span>生图模型（可留空/auto，自动探测）</span><input id="setT2IModel" placeholder="auto" /></label>
+            <p class="modal-tip">自动适配流程：只把【头壳照片】发给视觉模型写英文描述（不发姿势白模，避免被判敏感图）→ 拼上服装+姿势信息 → 调 /v1/images/generations 文生图。某个模型限流/超时/拒图会自动换下一个；视觉模型全挂时直接用服装+姿势元数据生成提示词，不再报错中断。头壳为近似还原；像素级保留用 OpenAI/Gemini/ComfyUI。</p>
+          </div>
+          <div class="prov-fields" data-prov="comfyui">
+            <label class="field"><span>ComfyUI 地址</span><input id="setComfyUrl" placeholder="http://127.0.0.1:8188" /></label>
+            <label class="field"><span>工作流</span>
+              <select id="setComfyPreset">
+                <option value="qwen2509">内置预设：Qwen-Image-Edit-2509 三图合成（图1头壳 + 图2服装 + 图3姿势，推荐）</option>
+                <option value="custom">自定义 workflow JSON（在下面粘贴）</option>
+              </select>
+            </label>
+            <div id="comfyCustomWrap">
+              <label class="field"><span>Workflow（API 格式 JSON；支持 {{prompt}} {{head_image}} {{costume_image}} {{pose_image}} {{image}} {{seed}} {{megapixels}} 占位符，没写占位符时按 LoadImage 文件名/顺序自动对应）</span><textarea id="setComfyWorkflow" rows="4" placeholder='{"3":{"class_type":"KSampler",...}}'></textarea></label>
+            </div>
+            <label class="field"><span>生成速度 / 质量（8GB 显存：4 步约 3–5 分钟，8 步约 6–10 分钟，细节略好）</span>
+              <select id="setComfyLora">
+                <option value="4steps">4 步 LoRA（快速 · 默认，方便多试几张）</option>
+                <option value="8steps">8 步 LoRA（质量优先）</option>
+              </select>
+            </label>
+            <label class="field"><span>皮肤方案（露出来的皮肤是“浅象牙白湿亮乳胶皮”还是“浅肉粉哑光布皮”）</span>
+              <select id="setComfySkin">
+                <option value="single_doll">单次 · 假人皮（默认/推荐：冷白微粉、哑光平光假肤，一轮出图；身材跟随「体型」下拉）</option>
+                <option value="two_cloth">两段式 · 哑光布皮（先出浅肉粉布皮身体底图，再换装；单张约 2 轮生成）</option>
+                <option value="two_latex">两段式 · 湿亮乳胶皮（先出浅象牙白湿亮乳胶身体底图，再换装；单张约 2 轮）</option>
+                <option value="single">单次 · 皮肤说法（写实偏光滑白皮，1 轮）</option>
+                <option value="single_material">单次 · 材质说法（实验：容易把衣服顶掉）</option>
+              </select>
+            </label>
+            <label class="field"><span>画面像素（百万像素；8GB 显存建议 0.6–0.8，越大越清晰也越慢）</span><input id="setComfyMp" type="number" step="0.1" min="0.3" max="2" value="0.8" /></label>
+            <p class="modal-tip">本地 ComfyUI 免费不限次、照片不出本机、不会被云端审核拒图。内置预设 = Qwen-Image-Edit-2509 三图工作流：头壳和服装作为像素级参考；姿势会自动把深度图跑 RTMPose 生成 OpenPose 彩色骨架图再喂给模型（实测比直接给线稿人偶更能让模型照着姿势摆）。需要先启动 ComfyUI（本机已装在 <code>D:\ComfyUI</code>，运行 <code>D:\ComfyUI\run_comfyui.bat</code>）。</p>
+          </div>
+          <div class="probe-row">
+            <button class="ghost-btn small" id="probeModels" type="button">检测接口 / 服务是否可用</button>
+            <div id="probeResult" class="modal-tip probe-result"></div>
+          </div>
+        </div>
+        <div class="set-section">
+          <h4>② 点评模型 VLM（可选，实拍对比时写“改进建议”）</h4>
+          <p class="modal-tip">任意 OpenAI 兼容的视觉接口（freellmapi / GPT-4o / 通义千问 VL / 硅基流动 / OpenRouter 等）。模型名留空会自动探测并按「限流 / 拒图 / 不支持图片 / 超时」自动换下一个；全挂时自动降级为程序生成的基础建议，不会让对比结果空白。</p>
+          <label class="field"><span>Base URL</span><input id="setVlmBase" placeholder="http://127.0.0.1:3001/v1" /></label>
+          <label class="field"><span>API Key</span><input id="setVlmKey" type="password" placeholder="sk-... / freellmapi-..." autocomplete="off" /></label>
+          <label class="field"><span>模型名</span><input id="setVlmModel" placeholder="留空自动（如 sensenova-6.8-flash-lite / claude-opus-4-5）" /></label>
+        </div>
+        <div class="modal-actions">
+          <button class="ghost-btn" id="clearSettings">清空配置</button>
+          <span class="flex-spacer"></span>
+          <button class="ghost-btn" data-close="settingsModal">取消</button>
+          <button class="primary-btn small" id="saveSettings">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 报告查看弹窗 -->
+  <div class="modal hidden" id="reportModal">
+    <div class="modal-backdrop" data-close="reportModal"></div>
+    <div class="modal-panel wide">
+      <div class="modal-head"><h3 id="reportModalTitle">记录</h3><button class="icon-btn" data-close="reportModal">✕</button></div>
+      <div class="modal-body"><div class="md" id="reportModalBody"></div></div>
+    </div>
+  </div>
+
+  <!-- 大图预览 -->
+  <div class="modal hidden" id="lightbox">
+    <div class="modal-backdrop" data-close="lightbox"></div>
+    <img id="lightboxImg" alt="预览" />
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <script src="static_shim.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
