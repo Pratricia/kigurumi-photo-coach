@@ -161,6 +161,33 @@
               <summary>自动提示词（后台生成，不用你写）</summary>
               <pre id="refPrompt"></pre>
             </details>
+            <div class="ext-box" id="extBox">
+              <div class="ext-title">没接 API？也能「零门槛」出图</div>
+              <div class="ext-steps">① 点上面「下载这张图」存好参考板 → ② 点「复制提示词」→ ③ 打开下面任意一个 AI 网页，上传参考板图片 + 粘贴提示词生成，保存成图</div>
+              <div class="ext-links">
+                <a class="mini-btn" href="https://www.doubao.com/chat/" target="_blank" rel="noopener">豆包 ↗</a>
+                <a class="mini-btn" href="https://jimeng.jianying.com/ai-tool/home" target="_blank" rel="noopener">即梦 ↗</a>
+                <a class="mini-btn" href="https://tongyi.aliyun.com/wanxiang/" target="_blank" rel="noopener">通义万相 ↗</a>
+                <a class="mini-btn" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini ↗</a>
+                <a class="mini-btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a>
+                <a class="mini-btn" href="https://yuanbao.tencent.com/chat/" target="_blank" rel="noopener">腾讯元宝 ↗</a>
+              </div>
+              <div class="stage-btns">
+                <button class="mini-btn" id="extCopyBtn" type="button">📋 复制提示词</button>
+                <button class="mini-btn" id="extResultBtn" type="button">📥 上传外部生成的结果图</button>
+                <input type="file" id="extResultInput" accept="image/*" hidden />
+              </div>
+              <details class="prompt-detail">
+                <summary>零门槛提示词（复制给豆包/即梦/通义/Gemini）</summary>
+                <pre id="extPrompt"></pre>
+              </details>
+              <div class="ext-split">支持多图上传的站点（如 Gemini / ChatGPT）可分开传：
+                <button class="mini-btn" id="extDlHead" type="button">头壳图</button>
+                <button class="mini-btn" id="extDlCostume" type="button">服装图</button>
+                <button class="mini-btn" id="extDlPose" type="button">姿势图</button>
+              </div>
+              <div class="stage-tip">生成好以后点「上传外部生成的结果图」把成品传回来，就会把它当作参考图；再到 ④ 传实拍对比即可（本地版会算姿势/构图 + 点评；静态版做画质检查，填了 Gemini Key 还能 AI 点评）。</div>
+            </div>
             <div class="stage-tip">照着图里的姿势、构图和拍摄角度拍；AI 生成的图只是示意，手指/衣服小细节不用一模一样。</div>
           </div>
         </div>

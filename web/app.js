@@ -336,13 +336,50 @@
     if (!state.costume) { toast("先在 ② 选一套服装", "err"); return false; }
     return true;
   }
+  const BODY_EXT_LABEL = {
+    mature: "成熟成女（肩胯舒展、胸较丰满、腰臀曲线明显）",
+    curvy: "丰满曲线（胸大臀宽腰细、沙漏曲线）",
+    standard: "标准匀称成年女性（肩宽适中、腰臀自然）",
+    youthful: "偏瘦少女感（肩窄腰细、胸偏小、四肢纤细）",
+    petite: "娇小纤细（个子小、骨架小、肩窄）",
+    tall: "高挑模特（个子高、腿长、骨架纤细）",
+  };
+  function extPromptText() {
+    const pose = state.pose || {}, costume = state.costume || {};
+    const bt = BODY_EXT_LABEL[state.bodyType] || BODY_EXT_LABEL.mature;
+    const ratio = Number(state.headScale || 2.0).toFixed(2);
+    return [
+      "请参考我上传的这张三联拼图，生成一张真实照片（只输出一张完整的图，不要拼图分栏、不要文字水印）：",
+      "1. 左边是我的头壳：完整保留这个硬质动漫面具头壳——平面二次元画法的眼睛和嘴、哑光面具脸、黑色假发、头饰全部不变；不要画成真人脸、不要改五官、不要加腮红/眼线/油光；只取头壳、假发、头饰，不要左边的衣服和背景。",
+      `2. 中间是服装：给角色穿上这套服装和全部配饰（${costume.name || ""}），穿在身体外面，保留款式、颜色和细节。`,
+      `3. 右边是姿势和机位：让角色照着这个姿势和拍摄角度来（${pose.name || ""}，${pose.angle || ""}视角），只取动作、构图和机位。`,
+      `4. 皮肤与体型：脖子以下露出来的皮肤是冷白带微粉、哑光平光的假人肤质（像细腻哑光软胶/入替肌一样光滑、均匀、干净，颜色统一、明暗浅淡）；体型${bt}；头壳宽度约为肩宽的 ${ratio} 倍（动漫大头比例，宁大勿小）。`,
+      "5. 写实质感、柔和自然光、干净背景，画面里只有一个人（一个头、两只手、两条腿）。",
+    ].join("\n");
+  }
+  function updateExtUI() { const box = $("#extPrompt"); if (box) box.textContent = extPromptText(); }
   function renderRef() {
     if (!state.ref) { $("#refStage").classList.add("hidden"); return; }
     $("#refStage").classList.remove("hidden");
     $("#refImg").src = state.ref.data_url;
-    $("#refTag").textContent = state.ref.type === "ai" ? "AI 生成参考图（你的头壳 + 这套衣服 + 这个姿势）" : "三合一参考板（头壳 | 服装 | 姿势）";
-    $("#refInfo").innerHTML = `姿势：<b>${esc(state.pose?.name || "")}</b>（${esc(state.pose?.angle || "")}）<br/>服装：${esc(state.costume?.name || "")}`;
+    $("#refTag").textContent = state.ref.external ? "外部工具生成的参考图（拿来对比实拍）" : (state.ref.type === "ai" ? "AI 生成参考图（你的头壳 + 这套衣服 + 这个姿势）" : "三合一参考板（头壳 | 服装 | 姿势）");
+    $("#refInfo").innerHTML = `姿势：<b>${esc(state.pose?.name || "")}</b>（${esc(state.pose?.angle || "")}）<br/>服装：${esc(state.costume?.name || "")}` + (state.ref.external ? `<br/>来源：${esc(state.ref.name || "外部生成")}` : "");
     $("#refPrompt").textContent = state.ref.prompt || "";
+    updateExtUI();
+  }
+  async function downloadImageUrl(url, filename) {
+    try {
+      const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
+      const b = await r.blob(); const u = URL.createObjectURL(b);
+      const a = document.createElement("a"); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 5000);
+    } catch (e) { window.open(url, "_blank"); toast("已在新窗口打开图片，长按/右键保存即可", "ok"); }
+  }
+  function extSavePart(kind) {
+    if (kind === "head") { if (state.head) downloadImageUrl(state.head.dataUrl, "头壳图.jpg"); return; }
+    const item = kind === "costume" ? state.costume : state.pose; if (!item) return;
+    const url = item.img || item.thumb; if (!url) { toast("没有可下载的图片地址", "err"); return; }
+    downloadImageUrl(url, (kind === "costume" ? "服装_" : "姿势_") + String(item.name || item.id).slice(0, 10) + ".jpg");
   }
   async function compose() {
     if (state.busy) return;
@@ -631,16 +668,35 @@
     $("#headScale").addEventListener("input", (e) => {
       state.headScale = parseFloat(e.target.value) || 1.15;
       localStorage.setItem("kigu_head_scale", String(state.headScale));
-      updateHeadScaleUI();
+      updateHeadScaleUI(); updateExtUI();
     });
     $("#bodyType").addEventListener("change", (e) => {
       state.bodyType = e.target.value || "mature";
       localStorage.setItem("kigu_body_type", state.bodyType);
+      updateExtUI();
       toast("体型已切换：" + (e.target.selectedOptions[0]?.textContent || "").split("（")[0], "ok");
     });
     $("#refDownloadBtn").addEventListener("click", downloadRef);
     $("#refCompareBtn").addEventListener("click", () => $("#compareCard").scrollIntoView({ behavior: "smooth", block: "start" }));
     $("#refImg").addEventListener("click", () => openLightbox(state.ref?.data_url));
+    // 零门槛：不接 API，拿参考板去豆包/即梦/通义/Gemini 生成
+    if ($("#extCopyBtn")) $("#extCopyBtn").addEventListener("click", () => copyText(extPromptText(), "提示词已复制，去豆包/即梦/通义/Gemini 粘贴吧"));
+    if ($("#extResultBtn")) $("#extResultBtn").addEventListener("click", () => $("#extResultInput").click());
+    if ($("#extResultInput")) $("#extResultInput").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = "";
+      if (!f) return;
+      if (!f.type.startsWith("image/")) { toast("请选图片文件", "err"); return; }
+      try {
+        const dataUrl = await fileToDataUrl(f, 2048, 0.92);
+        state.ref = { type: "ai", external: true, name: "外部生成_" + (f.name || "结果图"), data_url: dataUrl, prompt: extPromptText() };
+        state.compare = null; $("#compareResult").classList.add("hidden");
+        renderRef(); toast("已把外部生成图设为参考图，去 ④ 上传实拍对比吧", "ok");
+        $("#compareCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) { toast("读取图片失败：" + err.message, "err"); }
+    });
+    if ($("#extDlHead")) $("#extDlHead").addEventListener("click", () => extSavePart("head"));
+    if ($("#extDlCostume")) $("#extDlCostume").addEventListener("click", () => extSavePart("costume"));
+    if ($("#extDlPose")) $("#extDlPose").addEventListener("click", () => extSavePart("pose"));
 
     // 对比
     $("#compareBtn").addEventListener("click", compare);

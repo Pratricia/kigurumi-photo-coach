@@ -305,3 +305,12 @@ kbd { background: var(--card-2); border: 1px solid var(--border); border-bottom-
   .side-by-side img { height: 260px; }
   .shell-preview img, .real-preview img { height: 220px; }
 }
+
+/* ---------- 零门槛：外部工具生成（不接 API） ---------- */
+.ext-box { border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px; background: rgba(167,139,250,.05); display: flex; flex-direction: column; gap: 8px; }
+.ext-title { font-weight: 600; font-size: 13px; color: var(--accent); }
+.ext-steps { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.ext-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.ext-links a.mini-btn { text-decoration: none; display: inline-flex; align-items: center; }
+.ext-split { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ext-box .prompt-detail pre { max-height: 160px; }
