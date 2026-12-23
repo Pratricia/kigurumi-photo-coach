@@ -15,7 +15,13 @@ ZIP_NAME = f"娃照工坊_本地一键版_{VERSION}.zip"
 
 
 def _sanitize_js(text: str) -> str:
+    """公开包默认配置：清空任何本地 Key；默认 Gemini 生图 + Gemini 点评（同一 Key）；也保留 ComfyUI 等选项。"""
     text = re.sub(r'const FL_KEY = "[^"]*";', 'const FL_KEY = "";', text)
+    text = re.sub(r'const FL_BASE = "[^"]*";', 'const FL_BASE = "";', text)
+    text = text.replace('img_provider: "auto", img_base_url: FL_BASE, img_api_key: FL_KEY, img_model: "",',
+                        'img_provider: "gemini", img_base_url: "https://generativelanguage.googleapis.com", img_api_key: "", img_model: "gemini-2.5-flash-image",')
+    text = text.replace('vlm_base_url: FL_BASE, vlm_api_key: FL_KEY, vlm_model: "",',
+                        'vlm_base_url: "https://generativelanguage.googleapis.com/v1beta/openai/", vlm_api_key: "", vlm_model: "gemini-2.5-flash",')
     return text
 
 
@@ -24,7 +30,7 @@ def main():
     out = DIST / ZIP_NAME
     files = [
         "webapp.py", "imagegen.py", "pose_check.py", "tech_check.py", "coach.py", "aesthetic_laion.py",
-        "start_kigu.bat", "requirements_win.txt",
+        "start_kigu.bat", "start_kigu.sh", "requirements_win.txt",
         "data/comfy_qwen2509_3img.api.json",
         "data/ref_latex_skin.jpg", "data/ref_cloth_skin.jpg",
         "models/pose_landmarker_lite.task",

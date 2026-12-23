@@ -1,4 +1,4 @@
-# 娃照工坊 本地版 运行依赖（Windows / Python 3.10+）
+# 娃照工坊 本地版 核心依赖（Windows / macOS / Linux，Python 3.10+）
 fastapi>=0.110
 uvicorn>=0.27
 pydantic>=2.5
@@ -6,4 +6,5 @@ opencv-python>=4.8
 numpy>=1.24
 pillow>=10.0
 requests>=2.31
-mediapipe>=0.10
+# 可选：姿势对比 / 姿势骨架（装不上也不影响启动；启动脚本会尝试单独安装，失败自动跳过）
+# mediapipe>=0.10

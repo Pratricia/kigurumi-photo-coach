@@ -12,7 +12,7 @@
     cf_model: "flux-2-klein-9b", cf_account_id: "", cf_api_token: "",
     comfy_url: "http://127.0.0.1:8188", comfy_workflow: "", comfy_preset: "qwen2509", comfy_megapixels: 0.8, comfy_timeout: 1500,
     comfy_lora: "4steps", comfy_pose_mode: "keypoints", comfy_skin: "single_doll",
-    vlm_base_url: FL_BASE, vlm_api_key: FL_KEY, vlm_model: "", vlm_timeout: 120,
+    vlm_base_url: "https://generativelanguage.googleapis.com/v1beta/openai/", vlm_api_key: "", vlm_model: "gemini-2.5-flash", vlm_timeout: 120,
   };
   const SETTINGS_LS_KEY = "kigu_settings8";
   function loadSettings() {

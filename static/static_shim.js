@@ -202,7 +202,11 @@
       let r;
       if (provider === 'gemini') r = await genGemini(st, collage);
       else if (provider === 'cloudflare') r = await genCloudflare(st, pose, costume, body.head, collage.prompt);
-      else if (provider === 'openai' || provider === 'auto' || provider === 'freellmapi') r = await genOpenAICompat(st, collage);
+      else if (provider === 'auto') {
+        if (/gemini/i.test(st.img_model || '') || /googleapis/i.test(st.img_base_url || '') || !(st.img_base_url || '').trim()) r = await genGemini(st, collage);
+        else r = await genOpenAICompat(st, collage);
+      }
+      else if (provider === 'openai' || provider === 'freellmapi') r = await genOpenAICompat(st, collage);
       else if (provider === 'comfyui') throw new Error('网页静态版不能直连本机 ComfyUI —— 请下载「本地一键版」使用 ComfyUI，或改选 Gemini');
       else throw new Error('静态版不支持这个提供方：' + provider + '（可选 Gemini / Cloudflare / OpenAI兼容；推荐 Gemini）');
       return jsonResp({ ok: true, name: 'AI参考图.png', data_url: r.dataUrl, prompt: collage.prompt, note: r.note, collage: pub }, 200);
@@ -249,16 +253,56 @@
   function getReports() { try { return JSON.parse(localStorage.getItem(LS_REPORTS) || '[]'); } catch (e) { return []; } }
   function putReports(list) { try { localStorage.setItem(LS_REPORTS, JSON.stringify(list.slice(0, 60))); } catch (e) {} }
   function nowStr() { const d = new Date(), p = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+  async function geminiVision(st, prompt, images) {
+    const key = (st.img_api_key || st.vlm_api_key || '').trim();
+    if (!key) throw new Error('没填 Gemini Key');
+    const model = (st.vlm_model || '').trim() || 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+    const parts = [{ text: prompt }].concat(images.map((im) => ({ inline_data: { mime_type: im.mime, data: im.b64 } })));
+    const r = await realFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }] }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    const txt = ((j.candidates || [])[0] || {}).content ? ((j.candidates[0].content.parts) || []).map((p) => p.text || '').join('\n').trim() : '';
+    if (!txt) throw new Error('模型没有返回文字');
+    return txt;
+  }
+  async function urlToB64(url) {
+    const r = await realFetch(url); if (!r.ok) throw new Error('读取参考图失败'); const b = await r.blob();
+    return await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res({ mime: b.type || 'image/jpeg', b64: String(fr.result).split(',')[1] || '' }); fr.onerror = rej; fr.readAsDataURL(b); });
+  }
   async function handleCompare(body) {
     const realD = body.real; if (!realD) return jsonResp({ detail: '缺少实拍图片' }, 400);
     let tech;
     try { tech = await analyze(realD); } catch (e) { tech = { scores: { technical_total: 0 }, flags: ['画质分析失败：' + errMsg(e)] }; }
-    const md = ['# 娃照实拍对比报告（静态版 · ' + nowStr() + '）', '',
-      '## 画质小检查', `- 综合画质分：${tech.scores.technical_total}/100`, `- 亮度：${tech.mean_luminance}，清晰度：${tech.sharpness_label}，颜色：${tech.wb_label}，高光溢出：${(tech.highlight_ratio * 100).toFixed(1)}%`, '']
-      .concat((tech.flags || []).map((f) => '- ' + f)).concat(['', '> GitHub Pages 静态版只做本地画质检查；姿势相似度对比 / AI 点评需要用「本地一键版」，或把参考图和实拍一起发给视觉模型对比。']).join('\n');
+    const st = body.settings || {};
+    const refD = body.ref || null;
+    let advice = null, adviceErr = null, source = 'local', usedModel = null;
+    // 可选 AI 点评：生图用 Gemini 的话复用同一个免费 Key（浏览器直连）
+    try {
+      const gemKey = (st.img_provider === 'gemini' || st.vlm_api_key) ? (st.img_api_key || st.vlm_api_key || '').trim() : '';
+      if (gemKey && (refD || body.pose_id)) {
+        const realIm = await urlToB64(realD);
+        const imgs = [];
+        if (refD) imgs.push(await urlToB64(refD)); else {
+          const cat = await getCatalog(); const p = cat._poses[body.pose_id];
+          if (p) imgs.push(await urlToB64(p.thumb));
+        }
+        imgs.push(realIm);
+        const prompt = '图1 是参考图（希望拍成的样子，可能是 AI 生成示意图或拼图），图2 是我的实拍照片。\n'
+          + `程序算的画质：综合 ${tech.scores.technical_total}/100，亮度 ${tech.mean_luminance}，清晰度 ${tech.sharpness_label}，颜色 ${tech.wb_label}，高光溢出 ${(tech.highlight_ratio * 100).toFixed(1)}%。`
+          + (tech.flags && tech.flags.length ? ' 画质提示：' + tech.flags.join('；') : '') + '\n'
+          + '请用中文 Markdown 输出，用大白话帮娃主看：\n### 像度总分\n（0-100）\n### 分项\n- 姿势：一句话\n- 构图与角度：一句话\n- 服装造型：一句话\n- 画质：一句话\n### 哪里最像\n（1-2 条）\n### 差距 Top 3\n（每条带一句怎么改）\n### 下次拍怎么改\n（3-5 条能直接照做的：人往哪边、手高一点低一点、镜头高低、光从哪边来）\n只评画面/姿势/构图/服装/画质，不评头壳本身美丑、不评拍摄者、不说教。';
+        advice = await geminiVision(st, prompt, imgs);
+        source = 'vlm'; usedModel = 'gemini';
+      }
+    } catch (e) { adviceErr = 'AI 点评暂时不可用（' + errMsg(e) + '），下面是本地画质检查'; }
+    const localMd = ['## 本地画质检查', `- 综合画质分：${tech.scores.technical_total}/100`, `- 亮度：${tech.mean_luminance}，清晰度：${tech.sharpness_label}，颜色：${tech.wb_label}，高光溢出：${(tech.highlight_ratio * 100).toFixed(1)}%`, '']
+      .concat((tech.flags || []).map((f) => '- ' + f)).join('\n');
+    const bodyMd = advice ? (localMd + '\n\n## AI 点评与改进\n' + advice) : (localMd + '\n\n> 没填 Gemini Key 时静态版只做本地画质检查；到「模型设置」选 Gemini 并填免费 Key 后，可自动附带 AI 点评（和生图复用同一个 Key）。');
+    const md = ['# 娃照实拍对比报告（静态版 · ' + nowStr() + '）', '', bodyMd].join('\n');
     const name = 'compare_' + Date.now() + '.md'; const list = getReports();
     list.unshift({ name, mtime: nowStr(), content: md }); putReports(list);
-    return jsonResp({ ok: true, overall: null, tech, pose_compare: { ok: false, error: '见下方说明', notes: [] }, vlm_answer: md, advice_source: 'local', vlm_error: null, saved: name }, 200);
+    return jsonResp({ ok: true, overall: null, tech, pose_compare: { ok: false, error: '静态版暂不含姿态骨架对比（本地一键版有）', notes: [] }, vlm_answer: advice || localMd, advice_source: source, advice_model: usedModel, vlm_error: adviceErr, saved: name }, 200);
   }
 
   /* ---------- 路由 ---------- */

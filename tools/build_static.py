@@ -57,12 +57,19 @@ def build_catalog():
     return out_poses, out_costumes
 
 
-def patch_static_app_js(src: str) -> str:
+def public_defaults(src: str) -> str:
+    """公开版默认配置：清空任何本地 Key；默认 Gemini（免费 Key、浏览器/后端都可直连），点评复用同一 Key。"""
     src = re.sub(r'const FL_KEY = "[^"]*";', 'const FL_KEY = "";', src)
     src = re.sub(r'const FL_BASE = "[^"]*";', 'const FL_BASE = "";', src)
     src = src.replace('img_provider: "auto", img_base_url: FL_BASE, img_api_key: FL_KEY, img_model: "",',
                       'img_provider: "gemini", img_base_url: "https://generativelanguage.googleapis.com", img_api_key: "", img_model: "gemini-2.5-flash-image",')
+    src = src.replace('vlm_base_url: FL_BASE, vlm_api_key: FL_KEY, vlm_model: "",',
+                      'vlm_base_url: "https://generativelanguage.googleapis.com/v1beta/openai/", vlm_api_key: "", vlm_model: "gemini-2.5-flash",')
     return src
+
+
+def patch_static_app_js(src: str) -> str:
+    return public_defaults(src)
 
 
 def main():

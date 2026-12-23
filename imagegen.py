@@ -897,6 +897,9 @@ def normalize_base(url: str) -> str:
     if not m:
         return u
     host, path = m.group(1), m.group(2) or ""
+    # Gemini 的 OpenAI 兼容地址形如 .../v1beta/openai（带版本号和 /openai 后缀），原样保留
+    if path.endswith("/openai"):
+        return host + path
     if not _re.search(r"/v\d+[a-z]*$", path):
         path = path.rstrip("/") + "/v1"
     return host + path

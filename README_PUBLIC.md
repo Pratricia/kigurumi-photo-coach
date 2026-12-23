@@ -17,21 +17,26 @@
    - 到 <https://aistudio.google.com/apikey> 免费申请；
    - 默认模型 `gemini-2.5-flash-image`，浏览器直连 Google 接口（不需要服务器）；Key 只存在你自己浏览器的 localStorage。
 4. **不想填 Key 也行**：点「合成参考板」→「下载参考板」，把拼好的图拿去豆包 / 即梦 / 通义万相 / Gemini 网页，上传后让它按图生成同一位角色；回来再用 ④ 实拍对比。
-5. 实拍对比：静态版做**画质检查 + 本地建议**（亮度/清晰度/偏色/高光溢出）；完整的姿势相似度对比与 AI 点评请用「本地一键版」。
+5. 实拍对比：静态版做**本地画质检查**（亮度/清晰度/偏色/高光溢出）；**填了 Gemini Key 时会自动附带 AI 点评**（生图和点评复用同一个 Key，浏览器直连 Google）；姿态骨架相似度对比目前只在「本地一键版」里有。
 
 > 说明：Cloudflare Workers AI / OpenAI 兼容接口是否能在浏览器直连取决于对方是否允许跨域（CORS），被拦时请改用 Gemini，或自己部署一个 20 行的 Cloudflare Worker 代理后把 Base URL 填代理地址。
 
-## 用法二：本地一键版（Windows，推荐）
+## 用法二：本地一键版（Windows / macOS / Linux，推荐）
 
 下载 Releases 里的 `娃照工坊_本地一键版_v1.0.zip` 解压：
 
-1. 装好 Python 3.10+（安装时勾选 *Add python.exe to PATH*）。
-2. 双击 `start_kigu.bat`（首次会自动 `pip install` 依赖，约 1–3 分钟），浏览器自动打开 `http://127.0.0.1:8791/`。
-3. 不需要显卡也能用：三合一参考板合成、MediaPipe 姿势对比、画质检查都是 CPU 完成；AI 生图在「模型设置」里选：
-   - **Google Gemini**：填上面那个免费 Key，约 10–40 秒/张（最省事）；
-   - **本地 ComfyUI**（有 N 卡 8GB+ 显存更佳）：免费不限次、照片不出本机；需自备 ComfyUI + Qwen-Image-Edit-2509 相关模型（详见 `D:\ComfyUI\run_comfyui.bat` 与原内部 README）；
-   - 其他 OpenAI 兼容图像接口 / Cloudflare Workers AI。
-4. 本地版含「皮肤方案」下拉：
+1. 装好 Python 3.10+（Windows 安装时勾选 *Add python.exe to PATH*；macOS/Linux 一般自带）。
+2. 启动：
+   - **Windows**：双击 `start_kigu.bat`；
+   - **macOS / Linux**：终端里 `bash start_kigu.sh`（会自动建 `.venv` 虚拟环境）。
+   首次会自动装依赖（默认源失败会自动换清华镜像，约 1–3 分钟），然后浏览器自动打开 `http://127.0.0.1:8791/`。
+3. **开箱默认 = Gemini**（已预配置好地址和模型，只差填一个免费 Key）：右上角「模型设置」→ 生成提供方「Google Gemini 图像」→ 填 <https://aistudio.google.com/apikey> 申请的 Key → 保存。AI 点评不用另配，自动复用同一个 Key（`gemini-2.5-flash`）。
+4. 不需要显卡也能用：三合一参考板合成、画质检查、姿势对比都是 CPU 完成（`mediapipe` 是可选组件，装不上会自动跳过；姿势力检测/姿势对比不可用时其余功能照常）。
+5. 其它可选提供方（同一个下拉里）：
+   - **本地 ComfyUI**（有 N 卡 8GB+ 显存更佳）：免费不限次、照片不出本机；需自备 ComfyUI + Qwen-Image-Edit-2509 相关模型；
+   - **OpenAI 兼容 GPT Image**：任何兼容 `/images/edits` 的网关（硅基流动 / 通义 / 豆包方舟 / OpenRouter / 自建中转等），填 Base URL + Key + 模型名；接口不支持 edits 时会自动降级「视觉描述 + 文生图」；
+   - **Cloudflare Workers AI**：填 Account ID + API Token（FLUX.2 多图参考，有免费额度）。
+6. 本地版含「皮肤方案」下拉：
    - **单次 · 假人皮（默认）**：冷白微粉、哑光平光假肤（一轮出图，速度快、最稳）；
    - **两段式 · 哑光布皮 / 两段式 · 湿亮乳胶皮**：先出身体底图再换装（带自动质检+重试）；
    - **单次 · 皮肤说法 / 材质说法**：实验选项。

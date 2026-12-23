@@ -299,7 +299,15 @@ def api_compare(req: CompareReq):
         saved = None
         used_model = None
         st = req.settings or {}
-        if st.get("vlm_api_key") and ref_path:
+        # 省事：没单独填点评模型时，如果生图用的是 Gemini，就复用同一个 Key 做 AI 点评（Gemini 的 OpenAI 兼容接口）
+        vlm_key = (st.get("vlm_api_key") or "").strip()
+        vlm_base = (st.get("vlm_base_url") or "").strip()
+        vlm_model = (st.get("vlm_model") or "").strip()
+        if not vlm_key and (st.get("img_provider") or "").lower() == "gemini" and (st.get("img_api_key") or "").strip():
+            vlm_key = st.get("img_api_key").strip()
+            vlm_base = vlm_base or "https://generativelanguage.googleapis.com/v1beta/openai/"
+            vlm_model = vlm_model or "gemini-2.5-flash"
+        if vlm_key and ref_path:
             lines = []
             if pc.get("ok"):
                 lines.append(f"- 姿势相似度 {pc['pose_similarity']}/100；构图相似度 {pc['composition_similarity']}/100；综合 {overall}/100")
@@ -318,8 +326,7 @@ def api_compare(req: CompareReq):
                     return {".png": "image/png", ".webp": "image/webp"}.get(ext, "image/jpeg")
                 parts = [(_mime_of(ref_path), Path(ref_path).read_bytes()), (_mime_of(real_path), Path(real_path).read_bytes())]
                 answer, used_model = chat_vision_auto(
-                    normalize_base(st.get("vlm_base_url") or ""), st.get("vlm_api_key").strip(),
-                    (st.get("vlm_model") or "").strip(), system_text, user_text, parts,
+                    normalize_base(vlm_base), vlm_key, vlm_model, system_text, user_text, parts,
                     timeout=min(int(st.get("vlm_timeout") or 120), 120), max_tokens=1600,
                 )
             except Exception as e:  # noqa: BLE001
